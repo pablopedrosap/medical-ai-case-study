@@ -1,0 +1,86 @@
+```mermaid
+graph TD
+    Start[User Uploads Documents] -->|PDF, DOCX, Images| GCS[Google Cloud Storage]
+
+    GCS --> TypeCheck{Document Type?}
+
+    TypeCheck -->|PDF| PDF[PyMuPDF Conversion<br/>200 DPI → JPEG]
+    TypeCheck -->|DOCX| DOCX[python-docx<br/>Text Extraction]
+    TypeCheck -->|Image| IMG[PIL Convert<br/>to JPEG]
+
+    PDF --> OCR[Gemini 2.0 Flash OCR<br/>8 Concurrent Calls]
+    DOCX --> OCR
+    IMG --> OCR
+
+    OCR --> Clean[Text Cleaning<br/>Remove repetitions,<br/>separator lines]
+
+    Clean --> Classify{GPT-4o<br/>Classification}
+
+    Classify -->|Medical Documentation| MedDoc[documentacion_medica.txt]
+    Classify -->|Legal Claim| ClaimDoc[reclamacion.txt]
+    Classify -->|Ambiguous| Both[Both Files]
+
+    Both --> MedDoc
+    Both --> ClaimDoc
+
+    ClaimDoc --> ClaimSummary[GPT-4o<br/>Claim Summary<br/>o1_summary_reclama.md]
+
+    MedDoc --> SizeCheck{Document Size?}
+
+    SizeCheck -->|>10M lines<br/>Complex| O1[O1/O3 Reasoning<br/>reasoning_effort=high]
+    SizeCheck -->|<10M lines<br/>Normal| Gemini[Gemini 2.5 Pro<br/>Standard Extraction]
+
+    O1 --> MedData[Structured Medical Data<br/>Demographics, History,<br/>Timeline, Diagnosis]
+    Gemini --> MedData
+
+    MedData --> Questions[O3 Question Generation<br/>10-20 Clinical Questions]
+
+    Questions --> PubMed[Perplexity Sonar<br/>PubMed Search<br/>2 RPM Rate Limit]
+
+    PubMed --> FAQ[FAQ with Citations<br/>faq.md]
+
+    MedData --> Router{Report Type<br/>Router}
+    ClaimSummary --> Router
+    FAQ --> Router
+
+    Router -->|VDC| VDC[Body Damage Assessment<br/>Gemini 2.5 Pro<br/>Legal tables calculation]
+    Router -->|Praxis| Praxis[Malpractice Analysis<br/>O3 Reasoning<br/>Defense or Accusation]
+    Router -->|Incapacidad| Incap[Disability Evaluation<br/>Gemini 2.5 Pro]
+    Router -->|Discapacidad| Discap[Disability Report<br/>Gemini 2.5 Pro]
+    Router -->|Dependencia| Depend[Dependency Assessment<br/>Gemini 2.5 Pro]
+
+    VDC --> Format[Document Formatting<br/>Markdown → HTML → DOCX]
+    Praxis --> Format
+    Incap --> Format
+    Discap --> Format
+    Depend --> Format
+
+    Format --> Style[Professional Styling<br/>Headers, Footers,<br/>Page Numbers, Tables]
+
+    Style --> Upload[Upload to Supabase Storage<br/>documentosmed bucket]
+
+    Upload --> SignedURL[Generate Signed URL<br/>30-day expiry]
+
+    SignedURL --> DBUpdate[Update Database<br/>Case status: Completado<br/>Deduct user credits]
+
+    DBUpdate --> Email[Email User<br/>Download Link]
+
+    Email --> End[Complete]
+
+    %% Styling
+    classDef inputStyle fill:#e3f2fd,stroke:#1976d2,stroke-width:2px
+    classDef ocrStyle fill:#fff3e0,stroke:#f57c00,stroke-width:2px
+    classDef classifyStyle fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
+    classDef extractStyle fill:#e8f5e9,stroke:#388e3c,stroke-width:2px
+    classDef literatureStyle fill:#fff9c4,stroke:#f9a825,stroke-width:2px
+    classDef synthesisStyle fill:#fce4ec,stroke:#c2185b,stroke-width:2px
+    classDef outputStyle fill:#e0f2f1,stroke:#00796b,stroke-width:2px
+
+    class Start,GCS,TypeCheck,PDF,DOCX,IMG inputStyle
+    class OCR,Clean ocrStyle
+    class Classify,MedDoc,ClaimDoc,Both,ClaimSummary classifyStyle
+    class SizeCheck,O1,Gemini,MedData extractStyle
+    class Questions,PubMed,FAQ literatureStyle
+    class Router,VDC,Praxis,Incap,Discap,Depend synthesisStyle
+    class Format,Style,Upload,SignedURL,DBUpdate,Email,End outputStyle
+```

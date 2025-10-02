@@ -1,0 +1,106 @@
+```mermaid
+graph TB
+    subgraph "Client Layer - Vercel Edge"
+        A[Next.js 15 Frontend]
+        A1[Dashboard - Case Management]
+        A2[Upload UI - Multi-file Drag-Drop]
+        A3[Auth - Supabase JWT]
+        A4[Payment - Stripe Checkout]
+
+        A --> A1
+        A --> A2
+        A --> A3
+        A --> A4
+    end
+
+    subgraph "API Layer - Google Cloud Run"
+        B[FastAPI Application]
+        B1[POST /generate_upload_url]
+        B2[POST /process]
+        B3[GET /status/job_id]
+
+        B --> B1
+        B --> B2
+        B --> B3
+    end
+
+    subgraph "Storage Layer"
+        C1[(Google Cloud Storage)]
+        C2[(Supabase PostgreSQL)]
+        C3[(Supabase Storage)]
+
+        C1 -.->|Uploads| C1A[Document Files]
+        C1 -.->|Temp| C1B[Processing Workspace]
+
+        C2 -.->|Tables| C2A[usuarios - Users & Credits]
+        C2 -.->|Tables| C2B[casos - Cases & Status]
+        C2 -.->|Tables| C2C[pagos - Stripe Payments]
+
+        C3 -.->|Outputs| C3A[Generated Reports DOCX]
+    end
+
+    subgraph "AI Services Layer"
+        D1[Google Gemini API]
+        D2[OpenAI API]
+        D3[Perplexity API]
+
+        D1 -.->|Models| D1A[Gemini 2.0 Flash - OCR]
+        D1 -.->|Models| D1B[Gemini 2.5 Pro - Synthesis]
+
+        D2 -.->|Models| D2A[GPT-4o - Classification]
+        D2 -.->|Models| D2B[O1/O3 - Reasoning]
+
+        D3 -.->|Models| D3A[Sonar Reasoning Pro - PubMed]
+    end
+
+    subgraph "Processing Pipeline - 5 Stages"
+        E1[Stage 1: OCR & Extraction<br/>Gemini 2.0 Flash]
+        E2[Stage 2: Classification<br/>GPT-4o]
+        E3[Stage 3: Medical Analysis<br/>O1/O3 or Gemini 2.5 Pro]
+        E4[Stage 4: Literature Search<br/>Perplexity Sonar]
+        E5[Stage 5: Report Synthesis<br/>Gemini 2.5 Pro or O3]
+
+        E1 --> E2
+        E2 --> E3
+        E3 --> E4
+        E4 --> E5
+    end
+
+    %% Client to API
+    A -.->|HTTPS REST| B
+    A3 -.->|Auth| C2
+    A4 -.->|Payment Events| C2C
+
+    %% API to Storage
+    B1 -.->|Signed URLs| C1
+    B2 -.->|Read Files| C1
+    B2 -.->|Update Status| C2
+    B3 -.->|Query Status| C2
+
+    %% API to AI Services
+    B2 -.->|Process Docs| E1
+    E1 -.->|API Calls| D1A
+    E2 -.->|API Calls| D2A
+    E3 -.->|API Calls| D2B
+    E3 -.->|API Calls| D1B
+    E4 -.->|API Calls| D3A
+    E5 -.->|API Calls| D1B
+    E5 -.->|API Calls| D2B
+
+    %% Pipeline to Storage
+    E5 -.->|Upload DOCX| C3
+    E5 -.->|Update Case| C2
+
+    %% Styling
+    classDef clientStyle fill:#e1f5ff,stroke:#0288d1,stroke-width:2px
+    classDef apiStyle fill:#fff3e0,stroke:#f57c00,stroke-width:2px
+    classDef storageStyle fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
+    classDef aiStyle fill:#e8f5e9,stroke:#388e3c,stroke-width:2px
+    classDef pipelineStyle fill:#fff9c4,stroke:#f9a825,stroke-width:2px
+
+    class A,A1,A2,A3,A4 clientStyle
+    class B,B1,B2,B3 apiStyle
+    class C1,C2,C3,C1A,C1B,C2A,C2B,C2C,C3A storageStyle
+    class D1,D2,D3,D1A,D1B,D2A,D2B,D3A aiStyle
+    class E1,E2,E3,E4,E5 pipelineStyle
+```
